@@ -1,0 +1,138 @@
+name: "Setup Yant"
+description: "Install the Yant compiler (Linux, macOS, Windows) with SHA-256 verification and tool caching."
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  version:
+    description: "Yant version to install (e.g., v2.7.0, 2.7.0, or latest)."
+    required: false
+    default: "latest"
+  github-token:
+    description: "GitHub token used to resolve the latest release without rate limits."
+    required: false
+    default: ${{ github.token }}
+  verify-sha256:
+    description: "Verify downloaded archive against SHA256SUMS."
+    required: false
+    default: "true"
+
+outputs:
+  version:
+    description: "Resolved bare Yant version (e.g., 2.7.0)."
+    value: ${{ steps.install.outputs.version }}
+  bin-path:
+    description: "Absolute path to the installed yant binary."
+    value: ${{ steps.install.outputs.bin-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Yant (Unix)
+      id: install_unix
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        YANT_VERSION: ${{ inputs.version }}
+        YANT_VERIFY_SHA256: ${{ inputs.verify-sha256 }}
+      run: |
+        set -euo pipefail
+        VER="${YANT_VERSION}"
+        if [ "${VER}" = "latest" ]; then
+          AUTH_HEADER=()
+          if [ -n "${GITHUB_TOKEN:-}" ]; then
+            AUTH_HEADER=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+          fi
+          VER=$(curl -fsSL "${AUTH_HEADER[@]}" https://api.github.com/repos/yantna/yant/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
+        fi
+        case "${VER}" in
+          v*) TAG="${VER}"; BARE="${VER#v}" ;;
+          *)  TAG="v${VER}"; BARE="${VER}" ;;
+        esac
+        OS="$(uname -s)"
+        ARCH="$(uname -m)"
+        case "${OS}-${ARCH}" in
+          Linux-x86_64|Linux-amd64)   ASSET="yant-linux-x86_64.tar.gz" ;;
+          Linux-aarch64|Linux-arm64)  ASSET="yant-linux-arm64.tar.gz" ;;
+          Darwin-arm64|Darwin-aarch64) ASSET="yant-macos-arm64.tar.gz" ;;
+          Darwin-x86_64|Darwin-amd64) ASSET="yant-macos-x86_64.tar.gz" ;;
+          *) echo "Unsupported platform: ${OS}-${ARCH}" >&2; exit 1 ;;
+        esac
+        BASE_URL="https://github.com/yantna/yant/releases/download/${TAG}"
+        INSTALL_DIR="${RUNNER_TOOL_CACHE}/yant/${BARE}/${ARCH}"
+        mkdir -p "${INSTALL_DIR}"
+        TMP_DIR="$(mktemp -d)"
+        trap 'rm -rf "${TMP_DIR}"' EXIT
+        curl -fsSL "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
+        if [ "${YANT_VERIFY_SHA256}" = "true" ]; then
+          curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP_DIR}/SHA256SUMS"
+          cd "${TMP_DIR}"
+          if command -v sha256sum >/dev/null 2>&1; then
+            grep "  ${ASSET}$" SHA256SUMS | sha256sum -c -
+          else
+            grep "  ${ASSET}$" SHA256SUMS | shasum -a 256 -c -
+          fi
+          cd - >/dev/null
+        fi
+        tar -xzf "${TMP_DIR}/${ASSET}" -C "${INSTALL_DIR}"
+        chmod +x "${INSTALL_DIR}/yant"
+        echo "${INSTALL_DIR}" >> "${GITHUB_PATH}"
+        echo "version=${BARE}" >> "${GITHUB_OUTPUT}"
+        echo "bin-path=${INSTALL_DIR}/yant" >> "${GITHUB_OUTPUT}"
+        "${INSTALL_DIR}/yant" --version
+
+    - name: Install Yant (Windows)
+      id: install_win
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        YANT_VERSION: ${{ inputs.version }}
+        YANT_VERIFY_SHA256: ${{ inputs.verify-sha256 }}
+      run: |
+        $ErrorActionPreference = "Stop"
+        $ver = $env:YANT_VERSION
+        if ($ver -eq "latest") {
+          $headers = @{}
+          if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/yantna/yant/releases/latest" -Headers $headers
+          $ver = $rel.tag_name
+        }
+        if ($ver.StartsWith("v")) { $tag = $ver; $bare = $ver.Substring(1) } else { $tag = "v$ver"; $bare = $ver }
+        $asset = "yant-windows-x86_64.zip"
+        $baseUrl = "https://github.com/yantna/yant/releases/download/$tag"
+        $installDir = Join-Path $env:RUNNER_TOOL_CACHE "yant\$bare\x64"
+        New-Item -ItemType Directory -Force -Path $installDir | Out-Null
+        $tmpDir = Join-Path $env:RUNNER_TEMP "yant-dl-$bare"
+        New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+        $zipPath = Join-Path $tmpDir $asset
+        Invoke-WebRequest -Uri "$baseUrl/$asset" -OutFile $zipPath
+        if ($env:YANT_VERIFY_SHA256 -eq "true") {
+          $sumsPath = Join-Path $tmpDir "SHA256SUMS"
+          Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath
+          $line = Get-Content $sumsPath | Where-Object { $_ -match "  $asset$" } | Select-Object -First 1
+          if (-not $line) { throw "Checksum entry for $asset not found in SHA256SUMS" }
+          $expected = ($line -split '\s+')[0].ToLower()
+          $actual = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "SHA-256 mismatch: expected $expected, got $actual" }
+        }
+        Expand-Archive -Path $zipPath -DestinationPath $installDir -Force
+        Remove-Item -Recurse -Force $tmpDir
+        $installDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        "version=$bare" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+        "bin-path=$(Join-Path $installDir 'yant.exe')" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+        & (Join-Path $installDir "yant.exe") --version
+
+    - name: Expose Outputs
+      id: install
+      shell: bash
+      run: |
+        if [ "${{ runner.os }}" = "Windows" ]; then
+          echo "version=${{ steps.install_win.outputs.version }}" >> "${GITHUB_OUTPUT}"
+          echo "bin-path=${{ steps.install_win.outputs.bin-path }}" >> "${GITHUB_OUTPUT}"
+        else
+          echo "version=${{ steps.install_unix.outputs.version }}" >> "${GITHUB_OUTPUT}"
+          echo "bin-path=${{ steps.install_unix.outputs.bin-path }}" >> "${GITHUB_OUTPUT}"
+        fi
