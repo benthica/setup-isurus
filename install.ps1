@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ($Version -eq "latest") {
-  $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest"
+  $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/benthica/isurus/releases/latest"
   $tag = $rel.tag_name
 } elseif ($Version.StartsWith("v")) {
   $tag = $Version
@@ -17,7 +17,7 @@ if ($Version -eq "latest") {
 }
 
 $asset = "isurus-windows-x86_64.zip"
-$baseUrl = "https://github.com/__ORG_ISURUSNA__/isurus/releases/download/$tag"
+$baseUrl = "https://github.com/benthica/isurus/releases/download/$tag"
 $tmpDir = Join-Path $env:TEMP "isurus-install-$tag"
 New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
 

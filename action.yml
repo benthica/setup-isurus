@@ -45,7 +45,7 @@ runs:
           if [ -n "${GITHUB_TOKEN:-}" ]; then
             AUTH_HEADER=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
           fi
-          VER=$(curl -fsSL "${AUTH_HEADER[@]}" https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
+          VER=$(curl -fsSL "${AUTH_HEADER[@]}" https://api.github.com/repos/benthica/isurus/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
         fi
         case "${VER}" in
           v*) TAG="${VER}"; BARE="${VER#v}" ;;
@@ -60,7 +60,7 @@ runs:
           Darwin-x86_64|Darwin-amd64) ASSET="isurus-macos-x86_64.tar.gz" ;;
           *) echo "Unsupported platform: ${OS}-${ARCH}" >&2; exit 1 ;;
         esac
-        BASE_URL="https://github.com/__ORG_ISURUSNA__/isurus/releases/download/${TAG}"
+        BASE_URL="https://github.com/benthica/isurus/releases/download/${TAG}"
         INSTALL_DIR="${RUNNER_TOOL_CACHE}/isurus/${BARE}/${ARCH}"
         mkdir -p "${INSTALL_DIR}"
         TMP_DIR="$(mktemp -d)"
@@ -97,12 +97,12 @@ runs:
         if ($ver -eq "latest") {
           $headers = @{}
           if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
-          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest" -Headers $headers
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/benthica/isurus/releases/latest" -Headers $headers
           $ver = $rel.tag_name
         }
         if ($ver.StartsWith("v")) { $tag = $ver; $bare = $ver.Substring(1) } else { $tag = "v$ver"; $bare = $ver }
         $asset = "isurus-windows-x86_64.zip"
-        $baseUrl = "https://github.com/__ORG_ISURUSNA__/isurus/releases/download/$tag"
+        $baseUrl = "https://github.com/benthica/isurus/releases/download/$tag"
         $installDir = Join-Path $env:RUNNER_TOOL_CACHE "isurus\$bare\x64"
         New-Item -ItemType Directory -Force -Path $installDir | Out-Null
         $tmpDir = Join-Path $env:RUNNER_TEMP "isurus-dl-$bare"
