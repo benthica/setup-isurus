@@ -1,6 +1,6 @@
 param(
   [string]$Version = "latest",
-  [string]$InstallDir = "$env:LOCALAPPDATA\Programs\yant",
+  [string]$InstallDir = "$env:LOCALAPPDATA\Programs\isurus",
   [switch]$NoPath,
   [switch]$NoVerify
 )
@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 if ($Version -eq "latest") {
-  $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/yantna/yant/releases/latest"
+  $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest"
   $tag = $rel.tag_name
 } elseif ($Version.StartsWith("v")) {
   $tag = $Version
@@ -16,9 +16,9 @@ if ($Version -eq "latest") {
   $tag = "v$Version"
 }
 
-$asset = "yant-windows-x86_64.zip"
-$baseUrl = "https://github.com/yantna/yant/releases/download/$tag"
-$tmpDir = Join-Path $env:TEMP "yant-install-$tag"
+$asset = "isurus-windows-x86_64.zip"
+$baseUrl = "https://github.com/__ORG_ISURUSNA__/isurus/releases/download/$tag"
+$tmpDir = Join-Path $env:TEMP "isurus-install-$tag"
 New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
 
 try {
@@ -55,8 +55,8 @@ try {
     }
   }
 
-  $exe = Join-Path $InstallDir "yant.exe"
-  Write-Host "Installed Yant to $exe"
+  $exe = Join-Path $InstallDir "isurus.exe"
+  Write-Host "Installed Isurus to $exe"
   & $exe --version
 } finally {
   Remove-Item -Recurse -Force $tmpDir -ErrorAction SilentlyContinue
