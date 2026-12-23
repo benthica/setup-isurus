@@ -70,9 +70,9 @@ runs:
           curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP_DIR}/SHA256SUMS"
           cd "${TMP_DIR}"
           if command -v sha256sum >/dev/null 2>&1; then
-            grep "  ${ASSET}$" SHA256SUMS | sha256sum -c -
+            grep -F "  ${ASSET}" SHA256SUMS | tr -d '\r' | sha256sum -c -
           else
-            grep "  ${ASSET}$" SHA256SUMS | shasum -a 256 -c -
+            grep -F "  ${ASSET}" SHA256SUMS | tr -d '\r' | shasum -a 256 -c -
           fi
           cd - >/dev/null
         fi
@@ -112,7 +112,8 @@ runs:
         if ($env:YANT_VERIFY_SHA256 -eq "true") {
           $sumsPath = Join-Path $tmpDir "SHA256SUMS"
           Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath
-          $line = Get-Content $sumsPath | Where-Object { $_ -match "  $asset$" } | Select-Object -First 1
+          $escapedAsset = [regex]::Escape($asset)
+          $line = Get-Content $sumsPath | Where-Object { $_ -match "  $escapedAsset$" } | Select-Object -First 1
           if (-not $line) { throw "Checksum entry for $asset not found in SHA256SUMS" }
           $expected = ($line -split '\s+')[0].ToLower()
           $actual = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
