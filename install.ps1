@@ -29,7 +29,8 @@ try {
   if (-not $NoVerify) {
     $sumsPath = Join-Path $tmpDir "SHA256SUMS"
     Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath
-    $line = Get-Content $sumsPath | Where-Object { $_ -match "  $asset$" } | Select-Object -First 1
+    $escapedAsset = [regex]::Escape($asset)
+    $line = Get-Content $sumsPath | Where-Object { $_ -match "  $escapedAsset$" } | Select-Object -First 1
     if (-not $line) { throw "Checksum entry for $asset not found in SHA256SUMS" }
     $expected = ($line -split '\s+')[0].ToLower()
     $actual = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
@@ -41,9 +42,15 @@ try {
 
   if (-not $NoPath) {
     $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if ($userPath -notlike "*$InstallDir*") {
-      [Environment]::SetEnvironmentVariable("Path", "$userPath;$InstallDir", "User")
-      $env:Path = "$env:Path;$InstallDir"
+    $entries = @()
+    if ($userPath) {
+      $entries = $userPath -split ';' | Where-Object { $_ -ne '' } | ForEach-Object { $_.TrimEnd('\') }
+    }
+    $normalizedDir = $InstallDir.TrimEnd('\')
+    if ($entries -notcontains $normalizedDir) {
+      $newUserPath = if ($userPath) { "$($userPath.TrimEnd(';'));$InstallDir" } else { $InstallDir }
+      [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+      $env:Path = if ($env:Path) { "$($env:Path.TrimEnd(';'));$InstallDir" } else { $InstallDir }
       Write-Host "Added $InstallDir to your User PATH."
     }
   }

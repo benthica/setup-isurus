@@ -50,9 +50,9 @@ if [ "${YANT_NO_VERIFY}" != "1" ]; then
   (
     cd "${TMP_DIR}"
     if command -v sha256sum >/dev/null 2>&1; then
-      grep "  ${ASSET}$" SHA256SUMS | sha256sum -c -
+      grep -F "  ${ASSET}" SHA256SUMS | tr -d '\r' | sha256sum -c -
     else
-      grep "  ${ASSET}$" SHA256SUMS | shasum -a 256 -c -
+      grep -F "  ${ASSET}" SHA256SUMS | tr -d '\r' | shasum -a 256 -c -
     fi
   )
 fi
