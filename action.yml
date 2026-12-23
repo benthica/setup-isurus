@@ -1,12 +1,12 @@
-name: "Setup Yant"
-description: "Install the Yant compiler (Linux, macOS, Windows) with SHA-256 verification and tool caching."
+name: "Setup Isurus"
+description: "Install the Isurus compiler (Linux, macOS, Windows) with SHA-256 verification and tool caching."
 branding:
   icon: "shield"
   color: "orange"
 
 inputs:
   version:
-    description: "Yant version to install (e.g., v2.7.0, 2.7.0, or latest)."
+    description: "Isurus version to install (e.g., v2.7.0, 2.7.0, or latest)."
     required: false
     default: "latest"
   github-token:
@@ -20,32 +20,32 @@ inputs:
 
 outputs:
   version:
-    description: "Resolved bare Yant version (e.g., 2.7.0)."
+    description: "Resolved bare Isurus version (e.g., 2.7.0)."
     value: ${{ steps.install.outputs.version }}
   bin-path:
-    description: "Absolute path to the installed yant binary."
+    description: "Absolute path to the installed isurus binary."
     value: ${{ steps.install.outputs.bin-path }}
 
 runs:
   using: "composite"
   steps:
-    - name: Install Yant (Unix)
+    - name: Install Isurus (Unix)
       id: install_unix
       if: runner.os != 'Windows'
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}
-        YANT_VERSION: ${{ inputs.version }}
-        YANT_VERIFY_SHA256: ${{ inputs.verify-sha256 }}
+        ISURUS_VERSION: ${{ inputs.version }}
+        ISURUS_VERIFY_SHA256: ${{ inputs.verify-sha256 }}
       run: |
         set -euo pipefail
-        VER="${YANT_VERSION}"
+        VER="${ISURUS_VERSION}"
         if [ "${VER}" = "latest" ]; then
           AUTH_HEADER=()
           if [ -n "${GITHUB_TOKEN:-}" ]; then
             AUTH_HEADER=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
           fi
-          VER=$(curl -fsSL "${AUTH_HEADER[@]}" https://api.github.com/repos/yantna/yant/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
+          VER=$(curl -fsSL "${AUTH_HEADER[@]}" https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')
         fi
         case "${VER}" in
           v*) TAG="${VER}"; BARE="${VER#v}" ;;
@@ -54,19 +54,19 @@ runs:
         OS="$(uname -s)"
         ARCH="$(uname -m)"
         case "${OS}-${ARCH}" in
-          Linux-x86_64|Linux-amd64)   ASSET="yant-linux-x86_64.tar.gz" ;;
-          Linux-aarch64|Linux-arm64)  ASSET="yant-linux-arm64.tar.gz" ;;
-          Darwin-arm64|Darwin-aarch64) ASSET="yant-macos-arm64.tar.gz" ;;
-          Darwin-x86_64|Darwin-amd64) ASSET="yant-macos-x86_64.tar.gz" ;;
+          Linux-x86_64|Linux-amd64)   ASSET="isurus-linux-x86_64.tar.gz" ;;
+          Linux-aarch64|Linux-arm64)  ASSET="isurus-linux-arm64.tar.gz" ;;
+          Darwin-arm64|Darwin-aarch64) ASSET="isurus-macos-arm64.tar.gz" ;;
+          Darwin-x86_64|Darwin-amd64) ASSET="isurus-macos-x86_64.tar.gz" ;;
           *) echo "Unsupported platform: ${OS}-${ARCH}" >&2; exit 1 ;;
         esac
-        BASE_URL="https://github.com/yantna/yant/releases/download/${TAG}"
-        INSTALL_DIR="${RUNNER_TOOL_CACHE}/yant/${BARE}/${ARCH}"
+        BASE_URL="https://github.com/__ORG_ISURUSNA__/isurus/releases/download/${TAG}"
+        INSTALL_DIR="${RUNNER_TOOL_CACHE}/isurus/${BARE}/${ARCH}"
         mkdir -p "${INSTALL_DIR}"
         TMP_DIR="$(mktemp -d)"
         trap 'rm -rf "${TMP_DIR}"' EXIT
         curl -fsSL "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
-        if [ "${YANT_VERIFY_SHA256}" = "true" ]; then
+        if [ "${ISURUS_VERIFY_SHA256}" = "true" ]; then
           curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP_DIR}/SHA256SUMS"
           cd "${TMP_DIR}"
           if command -v sha256sum >/dev/null 2>&1; then
@@ -77,39 +77,39 @@ runs:
           cd - >/dev/null
         fi
         tar -xzf "${TMP_DIR}/${ASSET}" -C "${INSTALL_DIR}"
-        chmod +x "${INSTALL_DIR}/yant"
+        chmod +x "${INSTALL_DIR}/isurus"
         echo "${INSTALL_DIR}" >> "${GITHUB_PATH}"
         echo "version=${BARE}" >> "${GITHUB_OUTPUT}"
-        echo "bin-path=${INSTALL_DIR}/yant" >> "${GITHUB_OUTPUT}"
-        "${INSTALL_DIR}/yant" --version
+        echo "bin-path=${INSTALL_DIR}/isurus" >> "${GITHUB_OUTPUT}"
+        "${INSTALL_DIR}/isurus" --version
 
-    - name: Install Yant (Windows)
+    - name: Install Isurus (Windows)
       id: install_win
       if: runner.os == 'Windows'
       shell: pwsh
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}
-        YANT_VERSION: ${{ inputs.version }}
-        YANT_VERIFY_SHA256: ${{ inputs.verify-sha256 }}
+        ISURUS_VERSION: ${{ inputs.version }}
+        ISURUS_VERIFY_SHA256: ${{ inputs.verify-sha256 }}
       run: |
         $ErrorActionPreference = "Stop"
-        $ver = $env:YANT_VERSION
+        $ver = $env:ISURUS_VERSION
         if ($ver -eq "latest") {
           $headers = @{}
           if ($env:GITHUB_TOKEN) { $headers["Authorization"] = "Bearer $($env:GITHUB_TOKEN)" }
-          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/yantna/yant/releases/latest" -Headers $headers
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest" -Headers $headers
           $ver = $rel.tag_name
         }
         if ($ver.StartsWith("v")) { $tag = $ver; $bare = $ver.Substring(1) } else { $tag = "v$ver"; $bare = $ver }
-        $asset = "yant-windows-x86_64.zip"
-        $baseUrl = "https://github.com/yantna/yant/releases/download/$tag"
-        $installDir = Join-Path $env:RUNNER_TOOL_CACHE "yant\$bare\x64"
+        $asset = "isurus-windows-x86_64.zip"
+        $baseUrl = "https://github.com/__ORG_ISURUSNA__/isurus/releases/download/$tag"
+        $installDir = Join-Path $env:RUNNER_TOOL_CACHE "isurus\$bare\x64"
         New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-        $tmpDir = Join-Path $env:RUNNER_TEMP "yant-dl-$bare"
+        $tmpDir = Join-Path $env:RUNNER_TEMP "isurus-dl-$bare"
         New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
         $zipPath = Join-Path $tmpDir $asset
         Invoke-WebRequest -Uri "$baseUrl/$asset" -OutFile $zipPath
-        if ($env:YANT_VERIFY_SHA256 -eq "true") {
+        if ($env:ISURUS_VERIFY_SHA256 -eq "true") {
           $sumsPath = Join-Path $tmpDir "SHA256SUMS"
           Invoke-WebRequest -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath
           $escapedAsset = [regex]::Escape($asset)
@@ -123,8 +123,8 @@ runs:
         Remove-Item -Recurse -Force $tmpDir
         $installDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
         "version=$bare" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-        "bin-path=$(Join-Path $installDir 'yant.exe')" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-        & (Join-Path $installDir "yant.exe") --version
+        "bin-path=$(Join-Path $installDir 'isurus.exe')" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+        & (Join-Path $installDir "isurus.exe") --version
 
     - name: Expose Outputs
       id: install
