@@ -18,7 +18,7 @@ fetch() {
 
 if [ "${ISURUS_VERSION}" = "latest" ]; then
   TMP_API="$(mktemp)"
-  fetch "https://api.github.com/repos/__ORG_ISURUSNA__/isurus/releases/latest" "${TMP_API}"
+  fetch "https://api.github.com/repos/benthica/isurus/releases/latest" "${TMP_API}"
   TAG="$(grep -m1 '"tag_name"' "${TMP_API}" | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
   rm -f "${TMP_API}"
 else
@@ -38,7 +38,7 @@ case "${OS}-${ARCH}" in
   *) echo "Unsupported platform: ${OS}-${ARCH}" >&2; exit 1 ;;
 esac
 
-BASE_URL="https://github.com/__ORG_ISURUSNA__/isurus/releases/download/${TAG}"
+BASE_URL="https://github.com/benthica/isurus/releases/download/${TAG}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
