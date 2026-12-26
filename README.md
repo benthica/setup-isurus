@@ -7,7 +7,7 @@ Official GitHub Action and one-line installers for **[Isurus](https://github.com
 ```yaml
 - uses: benthica/setup-isurus@v1
   with:
-    version: latest # or v2.7.0
+    version: latest # or v3.2.0
 - run: isurus check --manifest isurus.toml
 - run: isurus audit --sarif src/main.isr > isurus.sarif
 ```
@@ -24,7 +24,7 @@ Exits `0` when safe (no unexpected capability escalation) and `2` when human rev
 
 **macOS / Linux:**
 ```sh
-curl -fsSL https://raw.githubusercontent.com/benthica/setup-isurus/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/benthica/setup-isurus/main/install.sh | bash
 ```
 
 **Windows (PowerShell):**
