@@ -20,7 +20,7 @@ Usage: install.sh [OPTIONS]
 Install the Isurus compiler binary from GitHub Releases or build from source.
 
 Options:
-  --version <ver>   Release version to install (e.g. 3.3.1, v3.3.1, or latest)
+  --version <ver>   Release version to install (e.g. 3.4.0, v3.4.0, or latest)
                     [default: latest; env: ISURUS_VERSION]
   --prefix <dir>    Installation prefix; binary installs to <dir>/bin/isurus
                     [default: $HOME/.local; env: ISURUS_PREFIX]
@@ -31,7 +31,7 @@ Options:
 
 Examples:
   curl -fsSL https://github.com/benthica/isurus/releases/latest/download/install.sh | bash
-  bash scripts/install.sh --version v3.3.1 --prefix /usr/local
+  bash scripts/install.sh --version v3.4.0 --prefix /usr/local
   bash scripts/install.sh --from-source --prefix "$HOME/.local"
   bash scripts/install.sh --dry-run
 EOF

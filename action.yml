@@ -6,7 +6,7 @@ branding:
 
 inputs:
   version:
-    description: "Isurus version to install (e.g., v3.3.1, 3.3.1, or latest)."
+    description: "Isurus version to install (e.g., v3.4.0, 3.4.0, or latest)."
     required: false
     default: "latest"
   github-token:
@@ -20,7 +20,7 @@ inputs:
 
 outputs:
   version:
-    description: "Resolved bare Isurus version (e.g., 3.3.1)."
+    description: "Resolved bare Isurus version (e.g., 3.4.0)."
     value: ${{ steps.install.outputs.version }}
   bin-path:
     description: "Absolute path to the installed isurus binary."
