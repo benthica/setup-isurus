@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/brand/banner.jpg" width="100%" alt="Setup Isurus banner">
+</p>
+
 # setup-isurus
 
 Official GitHub Action and one-line installers for **[Isurus](https://github.com/benthica/isurus)** across Linux (`x86_64`, `arm64`), macOS (`arm64`, `x86_64`), and Windows (`x86_64`) with SHA-256 verification.
