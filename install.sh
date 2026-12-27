@@ -37,12 +37,99 @@ Examples:
 EOF
 }
 
+is_rich_term() {
+    case "${ISURUS_DISPLAY:-}" in
+        rich) return 0 ;;
+        plain) return 1 ;;
+    esac
+    [ -t 1 ] && [ "${TERM:-}" != "dumb" ]
+}
+
+use_color() {
+    is_rich_term || return 1
+    [ -z "${NO_COLOR:-}" ] || return 1
+    return 0
+}
+
+theme_colors() {
+    local theme
+    theme="$(printf '%s' "${ISURUS_THEME:-ocean}" | tr '[:upper:]' '[:lower:]')"
+    case "$theme" in
+        black-ocean|blackocean|abyss|dark)
+            C_BRAND='\033[1;38;2;103;232;249m'
+            C_DEEP='\033[1;38;2;2;132;199m'
+            C_OK='\033[1;38;2;16;185;129m'
+            C_ERR='\033[1;38;2;239;68;68m'
+            C_MUTED='\033[38;2;100;116;139m'
+            ;;
+        mono|monochrome)
+            C_BRAND='\033[1m'
+            C_DEEP='\033[1m'
+            C_OK='\033[1m'
+            C_ERR='\033[1m'
+            C_MUTED='\033[2m'
+            ;;
+        *)
+            C_BRAND='\033[1;36m'
+            C_DEEP='\033[1;34m'
+            C_OK='\033[1;32m'
+            C_ERR='\033[1;31m'
+            C_MUTED='\033[2m'
+            ;;
+    esac
+    C_RST='\033[0m'
+}
+
+print_banner() {
+    is_rich_term || return 0
+    if use_color; then
+        theme_colors
+    else
+        C_BRAND=''; C_DEEP=''; C_OK=''; C_ERR=''; C_MUTED=''; C_RST=''
+    fi
+    if [ -n "${ISURUS_ASCII:-}" ]; then
+        printf '%b[ISURUS]%b %binstaller%b\n' "$C_BRAND" "$C_RST" "$C_MUTED" "$C_RST"
+    else
+        printf '%b ╦ ╔═╗ ╦ ╦ ╦═╗ ╦ ╦ ╔═╗%b\n' "$C_BRAND" "$C_RST"
+        printf '%b ║ ╚═╗ ║ ║ ╠╦╝ ║ ║ ╚═╗%b\n' "$C_DEEP" "$C_RST"
+        printf '%b ╩ ╚═╝ ╚═╝ ╩╚═ ╚═╝ ╚═╝%b  %binstaller%b\n' "$C_DEEP" "$C_RST" "$C_MUTED" "$C_RST"
+        printf '%b ───────────────────────────%b\n' "$C_MUTED" "$C_RST"
+    fi
+}
+
 log() {
-    printf 'isurus-install: %s\n' "$*"
+    if is_rich_term; then
+        if use_color; then
+            theme_colors
+            printf '  %b%9s%b %s\n' "$C_BRAND" "isurus" "$C_RST" "$*"
+        else
+            printf '  %9s %s\n' "isurus" "$*"
+        fi
+    else
+        printf 'isurus-install: %s\n' "$*"
+    fi
+}
+
+log_ok() {
+    if is_rich_term; then
+        if use_color; then
+            theme_colors
+            printf '  %b%9s%b %s\n' "$C_OK" "done" "$C_RST" "$*"
+        else
+            printf '  %9s %s\n' "done" "$*"
+        fi
+    else
+        printf 'isurus-install: %s\n' "$*"
+    fi
 }
 
 err() {
-    printf 'isurus-install: error: %s\n' "$*" >&2
+    if is_rich_term && use_color; then
+        theme_colors
+        printf '  %b%9s%b %s\n' "$C_ERR" "error" "$C_RST" "$*" >&2
+    else
+        printf 'isurus-install: error: %s\n' "$*" >&2
+    fi
     exit 1
 }
 
@@ -198,6 +285,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
+print_banner
 detect_platform
 VERSION="$(normalize_version "$VERSION")"
 BIN_DIR="${PREFIX%/}/bin"
@@ -236,7 +324,7 @@ if [ "$FROM_SOURCE" -eq 1 ]; then
     cargo build --release
     mkdir -p "$BIN_DIR"
     install -m 0755 "target/release/isurus" "$DEST_BIN"
-    log "installed ${DEST_BIN}"
+    log_ok "installed ${DEST_BIN}"
     check_c_compiler
     print_path_hint "$BIN_DIR"
     exit 0
@@ -267,7 +355,7 @@ fi
 
 mkdir -p "$BIN_DIR"
 install -m 0755 "$SRC_BIN" "$DEST_BIN"
-log "installed ${DEST_BIN}"
+log_ok "installed ${DEST_BIN}"
 
 check_c_compiler
 print_path_hint "$BIN_DIR"
