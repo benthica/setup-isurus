@@ -2,7 +2,7 @@
 .SYNOPSIS
   Isurus one-command installer for Windows (x86_64 and arm64).
 .PARAMETER Version
-  Release version to install (e.g. 3.4.0, v3.4.0, or latest). Default: latest.
+  Release version to install (e.g. 3.5.0, v3.5.0, or latest). Default: latest.
 .PARAMETER Prefix
   Installation prefix directory; binary goes to <Prefix>\bin\isurus.exe.
 .PARAMETER DryRun

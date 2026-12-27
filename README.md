@@ -7,7 +7,7 @@ Official GitHub Action and one-line installers for **[Isurus](https://github.com
 ```yaml
 - uses: benthica/setup-isurus@v1
   with:
-    version: latest # or v3.4.0
+    version: latest # or v3.5.0
 - run: isurus check --manifest isurus.toml
 - run: isurus audit --sarif src/main.isr > isurus.sarif
 ```
