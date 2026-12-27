@@ -21,6 +21,21 @@ $ErrorActionPreference = "Stop"
 
 $Repo = "benthica/isurus"
 
+function Show-IsurusBanner {
+    if ($env:ISURUS_DISPLAY -eq "plain") { return }
+    if ($env:ISURUS_DISPLAY -ne "rich" -and [Console]::IsOutputRedirected) { return }
+    $color = if ($env:NO_COLOR) { "Gray" } elseif ($env:ISURUS_THEME -eq "mono") { "White" } else { "Cyan" }
+    if ($env:ISURUS_ASCII) {
+        Write-Host "[ISURUS] installer" -ForegroundColor $color
+    } else {
+        Write-Host " ╦ ╔═╗ ╦ ╦ ╦═╗ ╦ ╦ ╔═╗" -ForegroundColor $color
+        Write-Host " ║ ╚═╗ ║ ║ ╠╦╝ ║ ║ ╚═╗" -ForegroundColor Blue
+        Write-Host " ╩ ╚═╝ ╚═╝ ╩╚═ ╚═╝ ╚═╝  installer" -ForegroundColor Blue
+    }
+}
+
+
+
 function Normalize-Version([string]$Raw) {
     if ([string]::IsNullOrWhiteSpace($Raw)) {
         throw "Version cannot be empty."
@@ -55,6 +70,7 @@ function Update-UserPath([string]$BinDir) {
     Write-Host "isurus-install: added $BinDir to User PATH. Restart your terminal if needed."
 }
 
+Show-IsurusBanner
 $NormVersion = Normalize-Version $Version
 $Arch = Detect-Arch
 $Asset = "isurus-windows-$Arch.zip"
